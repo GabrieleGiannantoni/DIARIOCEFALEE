@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cefalee">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1117">
+<title>Diario Cefalee</title>
+<style>
+:root{--bg:#0d1117;--card:#161c26;--card2:#1d2532;--line:#2a3445;--tx:#e8edf5;--mut:#8b97aa;--acc:#7c9cff;--acc2:#5b7cf0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color-scheme:dark}
+body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:var(--tx);padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+header{padding:calc(14px + env(safe-area-inset-top)) 14px 6px;display:flex;align-items:center;gap:6px}
+header h1{font-size:22px;font-weight:700;letter-spacing:-.3px;margin:0;flex:1;text-align:center;text-transform:capitalize}
+header button{background:var(--card);border:1px solid var(--line);color:var(--tx);font-size:22px;width:42px;height:42px;border-radius:14px;line-height:1}
+header button:active{background:var(--card2)}
+.wrap{max-width:520px;margin:0 auto;padding:8px 12px}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dow div{text-align:center;font-size:12px;font-weight:600;color:var(--mut);padding:8px 0 4px}
+.day{aspect-ratio:1/1.08;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:16px;font-weight:500;position:relative;color:var(--tx);transition:transform .08s}
+.day:active{transform:scale(.94)}
+.day.empty{background:none;border:0}
+.day.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;color:var(--acc);font-weight:700}
+.day .b{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);min-width:17px;height:17px;border-radius:9px;font-size:11px;font-weight:800;color:#0d1117;line-height:17px}
+.i1{background:#f2c94c}.i2{background:#f2994a}.i3{background:#ff6b6b}
+.day.has{background:#1d2230;padding-bottom:18px}
+.stat{margin:16px 2px 12px;font-size:14px;color:var(--mut);text-align:center}
+.big{display:block;width:100%;padding:16px;border:0;border-radius:16px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#0d1117;font-size:17px;font-weight:700;box-shadow:0 6px 20px #5b7cf033}
+.big:active{opacity:.85}
+.leg{font-size:12px;color:var(--mut);text-align:center;margin-top:18px;line-height:1.7}
+.leg span{display:inline-block;width:10px;height:10px;border-radius:5px;vertical-align:0;margin:0 4px 0 10px}
+#ov{position:fixed;inset:0;background:#000a;backdrop-filter:blur(3px);display:none;z-index:5}
+#sh{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--card);border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));display:none;z-index:6;max-width:560px;margin:0 auto}
+#sh h2{margin:0 0 2px;font-size:20px;font-weight:700;text-transform:capitalize}
+.lab{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--mut);margin:18px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.o{border:1px solid var(--line);background:var(--card2);border-radius:14px;padding:11px 15px;font-size:15px;color:var(--tx);min-height:46px}
+.o.on{background:var(--acc);border-color:var(--acc);color:#0d1117;font-weight:700}
+.o.on.r1{background:#f2c94c;border-color:#f2c94c}.o.on.r2{background:#f2994a;border-color:#f2994a}.o.on.r3{background:#ff6b6b;border-color:#ff6b6b}
+.o.m.on{background:#4fd1a5;border-color:#4fd1a5}
+input[type=text]{font-size:16px;padding:13px;border:1px solid var(--line);border-radius:14px;width:100%;background:var(--card2);color:var(--tx)}
+input[type=text]::placeholder{color:var(--mut)}
+.btns{display:flex;gap:8px;margin-top:22px}
+.btns button{flex:1;padding:15px;border-radius:14px;border:0;font-size:16px;font-weight:700}
+.sv{background:var(--acc);color:#0d1117}.dl{background:#3a1f26;color:#ff8a8a;flex:.7!important}.cn{background:var(--card2);color:var(--tx);border:1px solid var(--line)!important;flex:.8!important}
+.err{color:#ff8a8a;font-size:14px;margin-top:8px;min-height:18px}
+.hint{font-size:13px;color:var(--mut);margin-top:3px}
+</style>
+</head>
+<body>
+<header>
+  <button id="prev" aria-label="Mese precedente">‹</button>
+  <h1 id="title"></h1>
+  <button id="next" aria-label="Mese successivo">›</button>
+  <button id="menu" aria-label="Menu">⋯</button>
+</header>
+<div class="wrap">
+  <div class="dow"><div>L</div><div>M</div><div>M</div><div>G</div><div>V</div><div>S</div><div>D</div></div>
+  <div class="grid" id="grid"></div>
+  <div class="stat" id="stat"></div>
+  <button class="big" id="pdf">📄 PDF riepilogo del mese</button>
+  <div class="leg">Intensità: <span class="i1"></span>1 lieve <span class="i2"></span>2 moderata <span class="i3"></span>3 severa</div>
+</div>
+<div id="ov"></div>
+<div id="sh"></div>
+<input type="file" id="imp" accept=".json,application/json" style="display:none">
+
+<script>
+(function(){
+'use strict';
+var KEY='cefalee_diario_v1', MOT=['Poco sonno','Viaggio','Allenamento pesi','Capelli bagnati','Troppo PC'],
+    FARM=['Nessuno','Oki','Almotriptan','Brufen'], MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'],
+    NOME='GIANNANTONI';
+var db={};
+try{db=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){db={}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Impossibile salvare nella memoria del browser.')}}
+var now=new Date(), Y=now.getFullYear(), M=now.getMonth();
+function p2(n){return (n<10?'0':'')+n}
+function key(y,m,d){return y+'-'+p2(m+1)+'-'+p2(d)}
+function $(id){return document.getElementById(id)}
+
+function render(){
+  $('title').textContent=MESI[M]+' '+Y;
+  var first=(new Date(Y,M,1).getDay()+6)%7, n=new Date(Y,M+1,0).getDate(), h='', t=key(now.getFullYear(),now.getMonth(),now.getDate());
+  for(var i=0;i<first;i++)h+='<div class="day empty"></div>';
+  var att=0,farm=0;
+  for(var d=1;d<=n;d++){
+    var k=key(Y,M,d), e=db[k];
+    if(e){att++; if(e.farmaco&&e.farmaco.toLowerCase()!=='nessuno')farm++;}
+    h+='<button class="day'+(e?' has':'')+(k===t?' today':'')+'" data-k="'+k+'">'+d+(e?'<span class="b i'+e.int+'">'+e.int+'</span>':'')+'</button>';
+  }
+  $('grid').innerHTML=h;
+  $('stat').textContent=att?(att+(att===1?' attacco':' attacchi')+' · '+farm+' con farmaco'):'Nessun attacco registrato';
+}
+$('prev').onclick=function(){M--;if(M<0){M=11;Y--}render()};
+$('next').onclick=function(){M++;if(M>11){M=0;Y++}render()};
+$('grid').onclick=function(ev){var b=ev.target.closest('.day[data-k]');if(b)openSheet(b.getAttribute('data-k'))};
+
+/* ---------- scheda giorno ---------- */
+var cur=null,curK=null;
+function opts(g,vals,labels,cls){return vals.map(function(v,i){return '<button type="button" class="o'+(cls?' '+cls+v:'')+'" data-g="'+g+'" data-v="'+v+'">'+(labels?labels[i]:v)+'</button>'}).join('')}
+function openSheet(k){
+  curK=k; var e=db[k];
+  cur=e?JSON.parse(JSON.stringify(e)):{int:0,dis:0,sede:'D',aura:'S',sint:[],farmaco:'',eff:'',motivi:[]};
+  cur.disTouched=!!e;
+  var p=k.split('-'), dt=new Date(+p[0],+p[1]-1,+p[2]);
+  var h='<h2>'+dt.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+'</h2>'+
+  '<div class="lab">Intensità del dolore</div><div class="row">'+opts('int',[1,2,3],['1 Lieve','2 Moderato','3 Severo'],'r')+'</div>'+
+  '<div class="lab">Disabilità (come hai svolto le attività)</div><div class="row">'+opts('dis',[1,2,3],['1 Normale','2 A fatica','3 Impossibile'],'r')+'</div>'+
+  '<div class="lab">Aura</div><div class="row">'+opts('aura',['S','N'],['Sì','No'])+'</div>'+
+  '<div class="lab">Sede</div><div class="row">'+opts('sede',['D','U'],['Diffusa','Unilaterale'])+'</div>'+
+  '<div class="lab">Sintomi associati</div><div class="row">'+opts('sint',['N','V','F'],['Nausea','Vomito','Luci/rumori'])+'</div>'+
+  '<div class="lab">Motivo (se lo sai)</div><div class="row">'+MOT.map(function(m){return '<button type="button" class="o m" data-g="motivi" data-v="'+m+'">'+m+'</button>'}).join('')+'</div>'+
+  '<div class="lab">Farmaco</div><div class="row">'+FARM.map(function(f){return '<button type="button" class="o" data-g="farm" data-v="'+f+'">'+f+'</button>'}).join('')+'</div>'+
+  '<div style="margin-top:8px"><input type="text" id="farm" placeholder="Altro farmaco / dosaggio (es. Oki 80 mg)" autocomplete="off"></div>'+
+  '<div id="effw"><div class="lab">Efficacia del farmaco</div><div class="row">'+opts('eff',['+','-','+/-'],['+ Sì','- No','+/- Parziale'])+'</div></div>'+
+    '<div class="err" id="err"></div>'+
+  '<div class="btns"><button class="cn" id="cn">Annulla</button>'+(e?'<button class="dl" id="dl">Elimina</button>':'')+'<button class="sv" id="sv">Salva</button></div>';
+  $('sh').innerHTML=h; $('ov').style.display='block'; $('sh').style.display='block'; $('sh').scrollTop=0;
+  $('farm').value=cur.farmaco;
+  sync();
+}
+function closeSheet(){$('sh').style.display='none';$('ov').style.display='none'}
+$('ov').onclick=closeSheet;
+function sync(){
+  var els=$('sh').querySelectorAll('[data-g]');
+  for(var i=0;i<els.length;i++){
+    var b=els[i], g=b.getAttribute('data-g'), v=b.getAttribute('data-v'), on=false;
+    if(g==='int'||g==='dis')on=cur[g]===+v;
+    else if(g==='sint'||g==='motivi')on=cur[g].indexOf(v)>=0;
+    else if(g==='farm')on=cur.farmaco.toLowerCase()===v.toLowerCase();
+    else on=cur[g]===v;
+    b.classList.toggle('on',on);
+  }
+  var f=cur.farmaco.trim().toLowerCase();
+  $('effw').style.display=(f&&f!=='nessuno')?'block':'none';
+}
+$('sh').addEventListener('click',function(ev){
+  var b=ev.target.closest('[data-g]');
+  if(b){
+    var g=b.getAttribute('data-g'), v=b.getAttribute('data-v');
+    if(g==='int'){cur.int=+v;if(!cur.disTouched)cur.dis=+v}
+    else if(g==='dis'){cur.dis=+v;cur.disTouched=true}
+    else if(g==='sint'||g==='motivi'){var i=cur[g].indexOf(v);if(i>=0)cur[g].splice(i,1);else cur[g].push(v)}
+    else if(g==='farm'){cur.farmaco=(cur.farmaco.toLowerCase()===v.toLowerCase())?'':v;$('farm').value=cur.farmaco;if(v==='Nessuno')cur.eff=''}
+    else if(g==='eff'){cur.eff=(cur.eff===v)?'':v}
+    else cur[g]=v;
+    $('err').textContent=''; sync(); return;
+  }
+  var id=ev.target.id;
+  if(id==='cn')closeSheet();
+  else if(id==='dl'){if(confirm('Eliminare questo giorno?')){delete db[curK];persist();closeSheet();render()}}
+  else if(id==='sv'){
+    if(!cur.int){$('err').textContent='Scegli l’intensità del dolore.';return}
+    var out={int:cur.int,dis:cur.dis||cur.int,sede:cur.sede,aura:cur.aura,sint:cur.sint.slice(),farmaco:$('farm').value.trim(),eff:cur.eff,motivi:cur.motivi.slice()};
+    var f=out.farmaco.toLowerCase(); if(!f||f==='nessuno')out.eff='';
+    db[curK]=out; persist(); closeSheet(); render();
+  }
+});
+$('sh').addEventListener('input',function(ev){if(ev.target.id==='farm'){cur.farmaco=ev.target.value;var f=cur.farmaco.trim().toLowerCase();if(!f||f==='nessuno')cur.eff='';sync()}});
+
+/* ---------- PDF ---------- */
+/*PDF-START*/
+function buildPDF(y,m,db){
+  var W=595,H=842,L=40,R=555,BOT=70,TOP=H-48;
+  var cols=[['Giorno',34],['Sede',30],['Aura',30],['Sintomi',42],['Int.',26],['Disab.',32],['Farmaco',100],['Eff.',26],['Motivo',195]];
+  var rows=[],att=0,farm=0,sev=0,kk;
+  var n=new Date(y,m+1,0).getDate();
+  for(var d=1;d<=n;d++){
+    kk=y+'-'+(m+1<10?'0':'')+(m+1)+'-'+(d<10?'0':'')+d; var e=db[kk]; if(!e)continue;
+    att++; var fm=e.farmaco&&e.farmaco.toLowerCase()!=='nessuno'; if(fm)farm++; if(e.int===3)sev++;
+    rows.push([String(d),e.sede,e.aura,(e.sint||[]).join(','),String(e.int),String(e.dis),e.farmaco||'',e.eff||'',(e.motivi||[]).join(', ')]);
+  }
+  var pages=[],cs,cy;
+  function esc(s){s=String(s).replace(/[^\x20-\xFF]/g,'?');return s.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)')}
+  function txt(x,yy,s,sz,b){cs.push('BT /'+(b?'F2':'F1')+' '+sz+' Tf '+x.toFixed(1)+' '+yy.toFixed(1)+' Td ('+esc(s)+') Tj ET')}
+  function rect(x,yy,w,h,fill){if(fill)cs.push('0.88 0.91 0.95 rg '+x+' '+yy+' '+w+' '+h+' re f 0 g');cs.push('0.5 G 0.5 w '+x+' '+yy+' '+w+' '+h+' re S')}
+  function wrap(s,w){var max=Math.max(3,Math.floor(w/4.3)),out=[],line='',words=String(s).split(' ');
+    words.forEach(function(wd){while(wd.length>max){if(line){out.push(line);line=''}out.push(wd.slice(0,max));wd=wd.slice(max)}
+      if(!line)line=wd;else if((line+' '+wd).length<=max)line+=' '+wd;else{out.push(line);line=wd}});
+    if(line)out.push(line);return out.length?out:['']}
+  function newPage(first){
+    cs=[];pages.push(cs);cy=TOP;
+    if(first){
+      txt(L,cy,'AIC ONLUS - Associazione Italiana per la lotta contro le Cefalee',12,true);cy-=18;
+      txt(L,cy,'Diario delle cefalee - Mese: '+['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'][m]+' '+y+' - Paziente: Gabriele Giannantoni',10,false);cy-=16;
+      txt(L,cy,'Attacchi: '+att+'   Con farmaco: '+farm+'   Intensita severa (3): '+sev,9,false);cy-=16;
+    }
+    if(rows.length){var x=L;cols.forEach(function(c){rect(x,cy-16,c[1],16,true);txt(x+3,cy-11,c[0],8,true);x+=c[1]});cy-=16}
+  }
+  newPage(true);
+  if(!rows.length){txt(L,cy-10,'Nessun attacco registrato in questo mese.',10,false)}
+  rows.forEach(function(r){
+    var lines=r.map(function(c,i){return wrap(c,cols[i][1]-5)}),mx=Math.max.apply(null,lines.map(function(a){return a.length})),h=Math.max(16,mx*10+6);
+    if(cy-h<BOT)newPage(false);
+    var x=L;cols.forEach(function(c,i){rect(x,cy-h,c[1],h,false);lines[i].forEach(function(ln,j){txt(x+3,cy-10-j*10,ln,8,false)});x+=c[1]});cy-=h;
+  });
+  if(cy-70<40)newPage(false);
+  cy-=14;
+  ['Sede: U = unilaterale; D = diffusa     Aura: S = si, N = no     Sintomi: N = nausea; V = vomito; F = fastidio per luci e rumori',
+   'Intensita: 1 = lieve; 2 = moderata; 3 = severa     Disabilita: 1 = lieve; 2 = moderata (a fatica); 3 = elevata (non in grado di svolgere le attivita)',
+   'Efficacia del farmaco: + = si; - = no; +/- = parziale beneficio'].forEach(function(s){txt(L,cy,s,7,false);cy-=10});
+  /* assemblaggio */
+  var objs=[],np=pages.length;
+  objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+  var kids=[];for(var i=0;i<np;i++)kids.push((5+i*2)+' 0 R');
+  objs[2]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+np+' >>';
+  objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  pages.forEach(function(p,i){
+    var s=p.join('\n');
+    objs[5+i*2]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(6+i*2)+' 0 R >>';
+    objs[6+i*2]='<< /Length '+s.length+' >>\nstream\n'+s+'\nendstream';
+  });
+  var out='%PDF-1.4\n',offs=[];
+  for(var o=1;o<objs.length;o++){offs[o]=out.length;out+=o+' 0 obj\n'+objs[o]+'\nendobj\n'}
+  var xr=out.length;
+  out+='xref\n0 '+objs.length+'\n0000000000 65535 f \n';
+  for(o=1;o<objs.length;o++)out+=('0000000000'+offs[o]).slice(-10)+' 00000 n \n';
+  out+='trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+  var u=new Uint8Array(out.length);for(i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;
+  return u;
+}
+/*PDF-END*/
+function saveBlob(blob,name){
+  var file=null;try{file=new File([blob],name,{type:blob.type})}catch(e){}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:name}).catch(function(er){if(er&&er.name==='AbortError')return;dl()});return;
+  }
+  dl();
+  function dl(){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)}
+}
+$('pdf').onclick=function(){
+  var u=buildPDF(Y,M,db);
+  saveBlob(new Blob([u],{type:'application/pdf'}),'Diario_Cefalee_AIC_'+p2(M+1)+'_'+Y+'_'+NOME+'.pdf');
+};
+
+/* ---------- menu: backup ---------- */
+$('menu').onclick=function(){
+  var h='<h2>Backup dati</h2><div class="hint" style="font-size:14px;margin:6px 0 4px">I dati sono salvati solo in questo browser. Fai ogni tanto un backup, soprattutto prima di cancellare i dati di navigazione.</div>'+
+  '<div class="btns" style="flex-direction:column"><button class="sv" id="bk">Esporta backup</button><button class="cn" id="bi" style="flex:1!important">Importa backup</button><button class="cn" id="bc" style="flex:1!important">Chiudi</button></div>';
+  $('sh').innerHTML=h;$('ov').style.display='block';$('sh').style.display='block';
+};
+$('sh').addEventListener('click',function(ev){
+  var id=ev.target.id;
+  if(id==='bc')closeSheet();
+  else if(id==='bk')saveBlob(new Blob([JSON.stringify(db)],{type:'application/json'}),'Backup_Diario_Cefalee.json');
+  else if(id==='bi')$('imp').click();
+});
+$('imp').onchange=function(){
+  var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){try{var o=JSON.parse(r.result);if(typeof o!=='object'||!o)throw 0;
+    if(confirm('Importare il backup? Unisce i giorni del file a quelli presenti (i giorni in comune vengono sostituiti).')){for(var k in o)db[k]=o[k];persist();closeSheet();render()}}catch(e){alert('File non valido.')}};
+  r.readAsText(f);this.value='';
+};
+render();
+})();
+</script>
+</body>
+</html>
